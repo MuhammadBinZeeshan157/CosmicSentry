@@ -18,6 +18,7 @@ int main()
 	info.dwSize = 1;
 	info.bVisible = FALSE;
 	SetConsoleCursorInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info);
+	//
 
 	SetWindowLong(GetConsoleWindow(), GWL_STYLE, GetWindowLong(GetConsoleWindow(), GWL_STYLE) & ~WS_MAXIMIZEBOX & ~WS_SIZEBOX);
 	myRect(0, 0, 2000, 2000, RGB(0, 0, 0), RGB(0, 0, 0));
