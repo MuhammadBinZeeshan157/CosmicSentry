@@ -10,6 +10,9 @@ using namespace std;
 bool running = true;
 int keyPress = 0;
 
+const int bulletCountLimit = 20;
+const int entityCountLimit = 20;
+
 /*
 playerData[0]: The player’s current x position
 playerData[1]: The player’s current y position
@@ -20,8 +23,9 @@ playerData[5]: The current lane of the player (can be 0, 1 or 2)
 playerData[6]: The number of lives the player has left
 playerData[7]: The current type of powerup the player has (-1 means none)
 playerData[8]: The current score
+playerData[9]: The current highscore
 */
-int playerData[9] = {0, 0, 0, 0, 1, 1, 3, -1, 0};
+int playerData[10] = {200, 0, 0, 0, 1, 1, 3, -1, 0, 0};
 
 /*
 bulletList[0]: The bullet’s type (-1 means no bullet exists at this position)
@@ -33,7 +37,7 @@ bulletList[5]: If the bullet is to be redrawn (0 for no, 1 for yes)
 bulletList[6]: The current lane of the bullet (can be 0, 1 or 2)
 bulletList[7]: The move timer of the bullet
 */
-int bulletList[20][8];
+int bulletList[bulletCountLimit][8];
 
 /*
 entityList[0]: The entity’s type (-1 means no entity exists at this position, 0 means it’s a powerup, 1 and above are the different types of enemies)
@@ -46,7 +50,20 @@ entityList[6]: The current lane of the entity (can be 0, 1 or 2)
 entityList[7]: The move timer of the entity
 entityList[8]: The current hp of the entity
 */
-int entityList[20][9];
+int entityList[entityCountLimit][9];
+
+/*This variable tells us what state the game is currently in :
+0->at main menu
+1->playing game
+2->game over*/
+int gameState = 0;
+
+COLORREF palette[2] = {RGB(0, 0, 0), RGB(255, 255, 255)};
+
+RECT windowArea;
+int middleLaneY;
+
+char livesText[] = "Lives:";
 
 // Initializing functions
 void updatePlayer();
@@ -62,6 +79,12 @@ void drawEntity(int entityIndex, bool isDestroying);
 void deleteEntity(int entityIndex);
 void entitySpawner();
 void restartGame();
+void displayMainMenu();
+void displayGameOver();
+int loadHighscore();
+void saveHighscore();
+void updateBossfight();
+void drawBossfight(bool isDestroying);
 
 int main()
 {
@@ -85,6 +108,11 @@ int main()
 	// Setting background
 	myRect(0, 0, 2000, 2000, RGB(0, 0, 0), RGB(0, 0, 0));
 
+	// Get window bounds and initialize player y
+	GetClientRect(GetConsoleWindow(), &windowArea);
+	middleLaneY = windowArea.bottom / 2;
+	playerData[1] = middleLaneY;
+
 	// Game loop
 	while (running)
 	{
@@ -92,12 +120,148 @@ int main()
 		if (keyPress == ESCKEY)
 			running = false;
 
-		//updatePlayer();
-		//updateBullets();
-		//updateEntities();
+		if (gameState == 0)
+		{
+			updatePlayer();
+			//updateBullets();
+			//updateEntities();
+		}
 
 		Sleep(10);
 	}
 
 	return 0;
+}
+
+void updatePlayer()
+{
+	if (keyPress == UPKEY && playerData[1] > middleLaneY - 250)
+	{
+		playerData[1] -= 250;
+		playerData[4] = 1;
+	}
+	else if (keyPress == DOWNKEY && playerData[1] < middleLaneY + 250)
+	{
+		playerData[1] += 250;
+		playerData[4] = 1;
+	}
+	else if (keyPress == 'Z')
+	{
+		addBullet(0);
+	}
+	else if (keyPress == 'X' && playerData[7] != -1)
+	{
+		addBullet(playerData[7] + 1);
+		playerData[7] = -1;
+	}
+
+	drawPlayer();
+}
+
+void drawPlayer()
+{
+	if (playerData[4] == 1)
+	{
+		int r = 80;
+		// Erase previous position
+		myRect(playerData[2], playerData[3] - 40, playerData[2] + 120, playerData[3] + 40, palette[0], palette[0]);
+		myEllipse(playerData[2] - r, playerData[3] - r, playerData[2] + r, playerData[3] + r, palette[0], palette[0]);
+
+		// Draw at new position
+		myRect(playerData[0], playerData[1] - 40, playerData[0] + 120, playerData[1] + 40, palette[1], palette[0]);
+		myEllipse(playerData[0] - r, playerData[1] - r, playerData[0] + r, playerData[1] + r, palette[1], palette[0]);
+
+		// Draw space station
+		myRect(-5, middleLaneY - 350, 200, middleLaneY + 350, palette[1], palette[0]);
+		myLine(-5, middleLaneY - 400, 200, middleLaneY - 350, palette[1]);
+		myLine(-5, middleLaneY + 400, 200, middleLaneY + 350, palette[1]);
+
+		myRect(200, middleLaneY - 132, 2000, middleLaneY - 128, palette[1], palette[1]);
+		myRect(200, middleLaneY + 128, 2000, middleLaneY + 132, palette[1], palette[1]);
+
+		// Draw UI at the bottom
+		myLine(-5, middleLaneY + 450, 2000, middleLaneY + 450, palette[1]);
+
+		int livesX = 50, livesY = middleLaneY + 490;
+		myDrawText(50, middleLaneY + 490, 20, livesText, palette[1], palette[0]);
+		livesX += 70;
+		livesY += 10;
+		myRect(livesX - 20, livesY - 20, livesX + 20, livesY + 20, palette[1], palette[1]);
+		if (playerData[6] >= 2)
+		{
+			livesX += 50;
+			myRect(livesX - 20, livesY - 20, livesX + 20, livesY + 20, palette[1], palette[1]);
+		}
+		if (playerData[6] >= 3)
+		{
+			livesX += 50;
+			myRect(livesX - 20, livesY - 20, livesX + 20, livesY + 20, palette[1], palette[1]);
+		}
+
+		myDrawText(50, middleLaneY + 690, 20, livesText, palette[1], palette[0]);
+
+		// Setting prev x and y to current x and y
+		playerData[2] = playerData[0];
+		playerData[3] = playerData[1];
+		playerData[4] = 0;
+	}
+}
+
+void addBullet(int type)
+{
+
+}
+
+void updateEntities()
+{
+	for (int i = 0; i < entityCountLimit; i++)
+	{
+		// Check if entity exists
+		if (entityList[i][0] != -1)
+		{
+			// Move timer check
+			if (entityList[i][7] <= 0)
+			{
+				// Move entity
+				entityList[i][1] -= 50;
+
+				// Damage player if entity has reached spaceship, else reset move timer
+				if (entityList[i][1] <= 150)
+				{
+					// Destroy entity and perform action according to if the entity was a powerup or enemy
+					entityList[i][0] = -1;
+
+					if (entityList[i][0] == 0)
+					{
+						playerData[7] = rand() % 2;
+					}
+					else
+					{
+						playerData[6]--;
+						if (playerData[6] <= 0)
+						{
+							restartGame();
+						}
+					}
+
+				}
+				else
+					entityList[i][7] = 10;
+			}
+			else
+				entityList[i][7]--;
+
+			drawEntity(i, entityList[i][0] == -1);
+		}
+	}
+}
+
+void restartGame()
+{
+
+}
+
+void drawEntity(int entityIndex, bool isDestroying)
+{
+
 }
