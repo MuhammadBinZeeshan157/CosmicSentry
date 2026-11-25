@@ -263,6 +263,35 @@ void updateBullets()
 		}
 	}
 }
+void drawBullet(int bulletIndex, bool isDestroying)
+{
+	int type = bulletList[bulletIndex][0];
+	int x = bulletList[bulletIndex][1];
+	int y = bulletList[bulletIndex][2];
+	int prevX = bulletList[bulletIndex][3];
+	int prevY = bulletList[bulletIndex][4];
+	
+	if (bulletList[bulletIndex][5] == 1)
+	{
+		myRect(prevX - 5, prevY - 16, prevX + 65, prevY + 16, palette[0], palette[0]);
+
+
+		if (isDestroying == false)
+		{
+			if (type == 0)     
+				myRect(x, y - 4, x + 40, y + 4, palette[1], palette[1]);
+			else if (type == 1)   
+				myRect(x, y - 10, x + 60, y + 10, RGB(255, 210, 0), RGB(255, 200, 0));
+			else                 
+				myEllipse(x, y - 15, x + 50, y + 15, RGB(0, 205, 255), RGB(0, 200, 255));
+		}
+
+
+		bulletList[bulletIndex][3] = x;
+		bulletList[bulletIndex][4] = y;
+		bulletList[bulletIndex][5] = 0;
+	}
+}
 void updateEntities()
 {
 	for (int i = 0; i < entityCountLimit; i++)
