@@ -56,8 +56,8 @@ void myEllipse(int x1, int y1, int x2, int y2,COLORREF lineColor,COLORREF fillCo
 }
 void myDrawText(int x,int y,int ht,char str[],COLORREF lineColor,COLORREF fillColor)
 {
-	WCHAR wstr[20]={};
-	for (int i=0;i<20&&str[i];++i)
+	WCHAR wstr[256]={};
+	for (int i=0;i<255&&str[i];++i)
 		wstr[i] = str[i];
 
 	RECT rects;
@@ -78,8 +78,8 @@ void myDrawText(int x,int y,int ht,char str[],COLORREF lineColor,COLORREF fillCo
 
 void myDrawTextWithFont(int x,int y,int ht,char str[],COLORREF lineColor,COLORREF fillColor)
 {
-	WCHAR wstr[20]={};
-	for (int i=0;i<20&&str[i];++i)
+	WCHAR wstr[256]={};
+	for (int i=0;i<255&&str[i];++i)
 		wstr[i] = str[i];
 
 	RECT rects;

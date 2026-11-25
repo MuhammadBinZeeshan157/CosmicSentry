@@ -113,7 +113,7 @@ int main()
 	middleLaneY = windowArea.bottom / 2;
 	playerData[1] = middleLaneY;
 
-	// Game loop
+// Game loop
 	while (running)
 	{
 		keyPress = CheckKeyPressed();
@@ -122,9 +122,14 @@ int main()
 
 		if (gameState == 0)
 		{
+			displayMainMenu();
+		}
+		else if (gameState == 1)
+		{
 			updatePlayer();
-			//updateBullets();
-			//updateEntities();
+			updateBullets();
+			updateEntities();
+			entitySpawner();
 		}
 
 		Sleep(10);
@@ -415,3 +420,99 @@ void deleteEntity(int entityIndex)
 	entityList[entityIndex][0] = -1;    // entity no longer exists
 }
 
+void restartGame(bool ishardcore)
+{
+	playerData[0] = 200;
+	playerData[1] = middleLaneY;
+	playerData[2] = 0;
+	playerData[3] = 0;
+	playerData[4] = 1;
+	playerData[5] = 1;
+	if (ishardcore)
+		playerData[6] = 1;
+	else
+		playerData[6] = 3;
+	playerData[7] = -1;
+	playerData[8] = 0;
+
+	for (int i = 0; i < bulletCountLimit; i++)
+	{
+		bulletList[i][0] = -1;
+	}
+
+	for (int i = 0; i < entityCountLimit; i++)
+	{
+		entityList[i][0] = -1;
+	}
+
+	gameState = 1;
+}
+
+void displayMainMenu()
+{
+	static int selectedOption = 0;
+	static bool menuDrawn = false;
+
+	if (!menuDrawn)
+	{
+		myRect(0, 0, 2000, 2000, RGB(0, 0, 0), RGB(0, 0, 0));
+
+		char title[] = "COSMIC SENTRY";
+		myDrawTextWithFont(windowArea.right / 2 - 200, middleLaneY - 200, 60, title, RGB(255, 255, 255), RGB(0, 0, 0));
+
+		char opt0[] = "START GAME";
+		char opt1[] = "HIGH SCORE";
+		char opt2[] = "EXIT";
+		char* options[] = {opt0, opt1, opt2};
+		int optionCount = 3;
+
+		for (int i = 0; i < optionCount; i++)
+		{
+			int y = middleLaneY + i * 80;
+			COLORREF textColor = (i == selectedOption) ? RGB(255, 210, 0) : RGB(200, 200, 200);
+			myDrawTextWithFont(windowArea.right / 2 - 100, y, 30, options[i], textColor, RGB(0, 0, 0));
+		}
+
+		char hint[] = "UP/DOWN to navigate, ENTER to select";
+		myDrawText(windowArea.right / 2 - 150, middleLaneY + 280, 20, hint, RGB(150, 150, 150), RGB(0, 0, 0));
+
+		menuDrawn = true;
+	}
+
+	if (keyPress == UPKEY && selectedOption > 0)
+	{
+		selectedOption--;
+		menuDrawn = false;
+	}
+	else if (keyPress == DOWNKEY && selectedOption < 2)
+	{
+		selectedOption++;
+		menuDrawn = false;
+	}
+	else if (keyPress == ENTERKEY)
+	{
+		if (selectedOption == 0)
+		{
+			system("cls");
+			restartGame(false);
+			menuDrawn = false;
+		}
+		else if (selectedOption == 2)
+		{
+			running = false;
+		}
+	}
+}
+
+void entitySpawner()
+{
+	static int spawnTimer = 0;
+	spawnTimer++;
+	if (spawnTimer >= 60)
+	{
+		spawnTimer = 0;
+		int lane = rand() % 3;
+		int type = (rand() % 10 == 0) ? 0 : (rand() % 3) + 1;
+		addEntity(type, lane);
+	}
+}

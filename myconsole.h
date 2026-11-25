@@ -8,6 +8,7 @@ const int DOWNKEY = 40;
 const int RIGHTKEY = 39;
 const int LEFTKEY = 37;
 const int ESCKEY = 27;
+const int ENTERKEY = 13;
 
 
 //this function will place the cursor at a certain position on the screen
