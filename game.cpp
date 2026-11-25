@@ -234,7 +234,35 @@ void addBullet(int type)
 		}
 	}
 }
+void updateBullets()
+{
+	for (int i = 0; i < bulletCountLimit; i++)
+	{
+		// work only if the bullet exist 
+		if (bulletList[i][0] != -1)
+		{
+			// when move timer reached zero then bullet goes to right
+			if (bulletList[i][7] <= 0)
+			{
+				bulletList[i][7] = 1;      // reset timer
+				bulletList[i][1] += 30;    
+				bulletList[i][5] = 1;      // needs redraw
 
+				// Bullet went off-screen
+				if (bulletList[i][1] > windowArea.right)
+				{
+					deleteBullet(i);
+					continue;
+				}
+			}
+			else
+				bulletList[i][7]--;        // decrease move timer
+
+			drawBullet(i, false);
+			bulletCollisionCheck(i);
+		}
+	}
+}
 void updateEntities()
 {
 	for (int i = 0; i < entityCountLimit; i++)
