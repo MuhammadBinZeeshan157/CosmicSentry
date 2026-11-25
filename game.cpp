@@ -415,12 +415,3 @@ void deleteEntity(int entityIndex)
 	entityList[entityIndex][0] = -1;    // entity no longer exists
 }
 
-void restartGame()
-{
-
-}
-
-void drawEntity(int entityIndex, bool isDestroying)
-{
-
-}
