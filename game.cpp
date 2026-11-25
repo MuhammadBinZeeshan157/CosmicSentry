@@ -14,10 +14,10 @@ const int bulletCountLimit = 20;
 const int entityCountLimit = 20;
 
 /*
-playerData[0]: The player’s current x position
-playerData[1]: The player’s current y position
-playerData[2]: The player’s previous x position
-playerData[3]: The player’s previous y position
+playerData[0]: The playerâ€™s current x position
+playerData[1]: The playerâ€™s current y position
+playerData[2]: The playerâ€™s previous x position
+playerData[3]: The playerâ€™s previous y position
 playerData[4]: If the player is to be redrawn (0 for no, 1 for yes)
 playerData[5]: The current lane of the player (can be 0, 1 or 2)
 playerData[6]: The number of lives the player has left
@@ -28,11 +28,11 @@ playerData[9]: The current highscore
 int playerData[10] = {200, 0, 0, 0, 1, 1, 3, -1, 0, 0};
 
 /*
-bulletList[0]: The bullet’s type (-1 means no bullet exists at this position)
-bulletList[1]: The bullet’s current x position
-bulletList[2]: The bullet’s current y position
-bulletList[3]: The bullet’s previous x position
-bulletList[4]: The bullet’s previous y position
+bulletList[0]: The bulletâ€™s type (-1 means no bullet exists at this position)
+bulletList[1]: The bulletâ€™s current x position
+bulletList[2]: The bulletâ€™s current y position
+bulletList[3]: The bulletâ€™s previous x position
+bulletList[4]: The bulletâ€™s previous y position
 bulletList[5]: If the bullet is to be redrawn (0 for no, 1 for yes)
 bulletList[6]: The current lane of the bullet (can be 0, 1 or 2)
 bulletList[7]: The move timer of the bullet
@@ -40,11 +40,11 @@ bulletList[7]: The move timer of the bullet
 int bulletList[bulletCountLimit][8];
 
 /*
-entityList[0]: The entity’s type (-1 means no entity exists at this position, 0 means it’s a powerup, 1 and above are the different types of enemies)
-entityList[1]: The entity’s current x position
-entityList[2]: The entity’s current y position
-entityList[3]: The entity’s previous x position
-entityList[4]: The entity’s previous y position
+entityList[0]: The entityâ€™s type (-1 means no entity exists at this position, 0 means itâ€™s a powerup, 1 and above are the different types of enemies)
+entityList[1]: The entityâ€™s current x position
+entityList[2]: The entityâ€™s current y position
+entityList[3]: The entityâ€™s previous x position
+entityList[4]: The entityâ€™s previous y position
 entityList[5]: If the entity is to be redrawn (0 for no, 1 for yes)
 entityList[6]: The current lane of the entity (can be 0, 1 or 2)
 entityList[7]: The move timer of the entity
@@ -209,7 +209,30 @@ void drawPlayer()
 
 void addBullet(int type)
 {
+// work for palyer position  (0, 1 or 2)
+	int lane = (playerData[1] - middleLaneY) / 250 + 1;
 
+	// Finding  the first empty row in bulletList
+	for (int i = 0; i < bulletCountLimit; i++)
+	{
+		if (bulletList[i][0] == -1)
+		{
+			bulletList[i][0] = type;                   // bullet type
+			bulletList[i][1] = playerData[0] + 130;    
+			bulletList[i][2] = playerData[1];         
+			bulletList[i][3] = bulletList[i][1];       
+			bulletList[i][4] = bulletList[i][2];     
+			bulletList[i][5] = 1;                     
+			bulletList[i][6] = lane;                   
+			bulletList[i][7] = 0;                      // move timer
+
+			// power up bullet us the player power up
+			if (type != 0)
+				playerData[7] = -1;
+
+			break; // bullet added, stop searching
+		}
+	}
 }
 
 void updateEntities()
