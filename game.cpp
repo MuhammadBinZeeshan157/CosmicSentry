@@ -234,6 +234,7 @@ void addBullet(int type)
 		}
 	}
 }
+void bulletCollisionCheck(int bulletIndex) {}
 void updateBullets()
 {
 	for (int i = 0; i < bulletCountLimit; i++)
@@ -292,6 +293,78 @@ void drawBullet(int bulletIndex, bool isDestroying)
 		bulletList[bulletIndex][5] = 0;
 	}
 }
+void deleteBullet(int bulletIndex)
+{
+	bulletList[bulletIndex][5] = 1;     
+	drawBullet(bulletIndex, true);     
+	bulletList[bulletIndex][0] = -1;  
+}
+void addEntity(int type, int lane)
+{
+	// Keep lane between 0 and 2
+	if (lane < 0) lane = 0;
+	if (lane > 2) lane = 2;
+
+
+	for (int i = 0; i < entityCountLimit; i++)
+	{
+		if (entityList[i][0] == -1)
+		{
+			entityList[i][0] = type;                            
+			entityList[i][1] = windowArea.right;                
+			entityList[i][2] = middleLaneY + (lane - 1) * 250;    
+			entityList[i][3] = entityList[i][1];                  
+			entityList[i][4] = entityList[i][2];                  
+			entityList[i][5] = 1;                                 
+			entityList[i][6] = lane;                             
+			entityList[i][7] = 0;                                 
+
+			
+			if (type == 0)
+				entityList[i][8] = 1;
+			else
+				entityList[i][8] = type;
+
+			break; 
+		}
+	}
+}
+void drawEntity(int entityIndex, bool isDestroying)
+{
+	int type = entityList[entityIndex][0];
+	int x = entityList[entityIndex][1];
+	int y = entityList[entityIndex][2];
+	int prevX = entityList[entityIndex][3];
+	int prevY = entityList[entityIndex][4];
+
+	
+	if (entityList[entityIndex][5] == 1 || isDestroying || x != prevX || y != prevY)
+	{
+		// Erase at the previous position
+		int left = prevX;
+		if (left < 205)
+			left = 205;
+		myRect(left, prevY - 45, prevX + 85, prevY + 45, palette[0], palette[0]);
+
+		// Draw at the new position.
+		if (isDestroying == false && type != -1 && x >= 205)
+		{
+			if (type == 0)        
+				myEllipse(x, y - 25, x + 50, y + 25, RGB(0, 255, 0), RGB(0, 150, 0));
+			else if (type == 1)   
+				myRect(x, y - 30, x + 60, y + 30, RGB(255, 0, 0), RGB(150, 0, 0));
+			else if (type == 2)   
+				myEllipse(x, y - 35, x + 70, y + 35, RGB(255, 140, 0), RGB(200, 90, 0));
+			else                
+				myRect(x, y - 40, x + 80, y + 40, RGB(180, 0, 255), RGB(100, 0, 150));
+		}
+
+		
+		entityList[entityIndex][3] = x;
+		entityList[entityIndex][4] = y;
+		entityList[entityIndex][5] = 0;
+	}
+}
 void updateEntities()
 {
 	for (int i = 0; i < entityCountLimit; i++)
@@ -334,6 +407,12 @@ void updateEntities()
 			drawEntity(i, entityList[i][0] == -1);
 		}
 	}
+}
+void deleteEntity(int entityIndex)
+{
+	entityList[entityIndex][5] = 1;     // make sure it gets erased
+	drawEntity(entityIndex, true);      // erase it from the screen
+	entityList[entityIndex][0] = -1;    // entity no longer exists
 }
 
 void restartGame()
