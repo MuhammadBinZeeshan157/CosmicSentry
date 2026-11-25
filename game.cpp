@@ -78,7 +78,7 @@ void updateEntities();
 void drawEntity(int entityIndex, bool isDestroying);
 void deleteEntity(int entityIndex);
 void entitySpawner();
-void restartGame();
+void restartGame(bool ishardcore = false);
 void displayMainMenu();
 void displayGameOver();
 int loadHighscore();
