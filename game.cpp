@@ -79,7 +79,7 @@ void drawEntity(int entityIndex, bool isDestroying);
 void deleteEntity(int entityIndex);
 void entitySpawner();
 void restartGame(bool ishardcore = false);
-void displayMainMenu();
+void displayMainMenu(int & selectedOption, bool & menuDrwan);
 void displayGameOver();
 int loadHighscore();
 void saveHighscore();
@@ -113,7 +113,10 @@ int main()
 	middleLaneY = windowArea.bottom / 2;
 	playerData[1] = middleLaneY;
 
-// Game loop
+	int selectedOption = 0;
+	bool menuDrawn = false;
+
+// Game  loop
 	while (running)
 	{
 		keyPress = CheckKeyPressed();
@@ -122,7 +125,7 @@ int main()
 
 		if (gameState == 0)
 		{
-			displayMainMenu();
+			displayMainMenu(selectedOption,menuDrawn);
 		}
 		else if (gameState == 1)
 		{
@@ -448,11 +451,9 @@ void restartGame(bool ishardcore)
 	gameState = 1;
 }
 
-void displayMainMenu()
+void displayMainMenu(int & selectedOption,  bool& menuDrawn)
 {
-	static int selectedOption = 0;
-	static bool menuDrawn = false;
-
+	
 	if (!menuDrawn)
 	{
 		myRect(0, 0, 2000, 2000, RGB(0, 0, 0), RGB(0, 0, 0));
@@ -460,10 +461,7 @@ void displayMainMenu()
 		char title[] = "COSMIC SENTRY";
 		myDrawTextWithFont(windowArea.right / 2 - 200, middleLaneY - 200, 60, title, RGB(255, 255, 255), RGB(0, 0, 0));
 
-		char opt0[] = "START GAME";
-		char opt1[] = "HIGH SCORE";
-		char opt2[] = "EXIT";
-		char* options[] = {opt0, opt1, opt2};
+		char options[3][50] = {"START Game", "HIGH SCORE", "EXIT"};
 		int optionCount = 3;
 
 		for (int i = 0; i < optionCount; i++)
