@@ -487,7 +487,7 @@ void displayMainMenu(int & selectedOption,  bool& menuDrawn)
 		selectedOption++;
 		menuDrawn = false;
 	}
-	else if (keyPress == ENTERKEY)
+	else if (keyPress == 13) // 13 is the ASCII  of ENTER  key
 	{
 		if (selectedOption == 0)
 		{
