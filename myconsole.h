@@ -10,9 +10,8 @@ const int LEFTKEY = 37;
 const int ESCKEY = 27;
 
 
-
 //this function will place the cursor at a certain position on the screen
-void PlaceCursor(int x,int y);
+void PlaceCursor(int x, int y);
 
 //this function will clear the screen
 void ClearScreen();
@@ -20,7 +19,7 @@ void ClearScreen();
 
 
 //this function outputs a string str at position (x,y) of the screen 
-void OutputString(int x,int y,char *str);
+void OutputString(int x, int y, char* str);
 
 //this function is an alternative to ClearScreen(), when ClearScreen() does not work on windows 7
 void ClearScreen1();
@@ -45,7 +44,7 @@ int CheckKeyPressed1();
 //this will change the window size to width and height as specified in the function
 //will not work for greater than a certain width and greater than a certain height
 //depeding upon the system you are using
-void SetWindowSize(int width,int height);
+void SetWindowSize(int width, int height);
 
 
 //changes the color of a certain co-ordinate
@@ -65,18 +64,18 @@ void SetWindowSize(int width,int height);
 //    PlaceCursor(0,0);
 //    cout << '*';
 //    SetColorAtPoint(0,0,BACKGROUND_RED|FOREGROUND_BLUE);
-bool SetColorAtPoint(int x,int y,int color);
+bool SetColorAtPoint(int x, int y, int color);
 
 
 //set the title of the window
 void SetWindowTitle(char Title[]);
 
 //will get the maximum and minimum x and y coordinates of the current window
-void GetMaxWindowCoordinates(int &x,int &y);
+void GetMaxWindowCoordinates(int& x, int& y);
 
 //will print a circle
 void Circle(int a, int b, int radius, COLORREF colVal);
 
-void GetMaxWindowSize(int &maxHorizontal, int &maxVertical);
+void GetMaxWindowSize(int& maxHorizontal, int& maxVertical);
 #endif
 

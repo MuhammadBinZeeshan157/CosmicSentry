@@ -13,16 +13,16 @@ using namespace std;
 
 
 //this function outputs a string str at position (x,y) of the screen 
-void OutputString(int x,int y,char *str)
-{    
-    COORD c;
-    c.X = x;
-    c.Y = y;
+void OutputString(int x, int y, char* str)
+{
+	COORD c;
+	c.X = x;
+	c.Y = y;
 
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
-    SetConsoleCursorPosition(h,c);
-    cout << str;
-    cout.flush();
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	SetConsoleCursorPosition(h, c);
+	cout << str;
+	cout.flush();
 }
 
 //this function will clear the screen
@@ -30,11 +30,11 @@ void ClearScreen()
 {
 	CONSOLE_SCREEN_BUFFER_INFO info;
 
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
-    GetConsoleScreenBufferInfo(h,&info);
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	GetConsoleScreenBufferInfo(h, &info);
 	system("cls");
-	SetConsoleCursorPosition(h,info.dwCursorPosition);
-	
+	SetConsoleCursorPosition(h, info.dwCursorPosition);
+
 }
 
 //alternative to ClearScreen for Windows7 platform
@@ -48,14 +48,14 @@ void ClearScreen()
 	PlaceCursor(0,0);
 }*/
 //this function will place the cursor at a certain position on the screen
-void PlaceCursor(int x,int y)
+void PlaceCursor(int x, int y)
 {
-    COORD c;
-    c.X = x;
-    c.Y = y;
+	COORD c;
+	c.X = x;
+	c.Y = y;
 
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
-    SetConsoleCursorPosition(h,c);
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	SetConsoleCursorPosition(h, c);
 }
 
 
@@ -68,28 +68,28 @@ void PlaceCursor(int x,int y)
 //the function returns zero.
 int CheckKeyPressed(int waitTime)
 {
-	HANDLE h= GetStdHandle(STD_INPUT_HANDLE);
+	HANDLE h = GetStdHandle(STD_INPUT_HANDLE);
 	INPUT_RECORD r;
 	DWORD w = 1;
 	DWORD eventss;
-	DWORD waitResult=0;
+	DWORD waitResult = 0;
 	int keypressed = false;
 	int toReturn = 0;
 
-	waitResult = WaitForSingleObject(h,waitTime);
+	waitResult = WaitForSingleObject(h, waitTime);
 
 	if (waitResult == WAIT_OBJECT_0)
 	{
 		//FlushConsoleInputBuffer(h);..commented out as this takes to asynchronous mode on some systems
-		keypressed = ReadConsoleInput(h,&r,1,&eventss);
-		
-		if (keypressed && r.EventType==KEY_EVENT && r.Event.KeyEvent.bKeyDown)
+		keypressed = ReadConsoleInput(h, &r, 1, &eventss);
+
+		if (keypressed && r.EventType == KEY_EVENT && r.Event.KeyEvent.bKeyDown)
 			toReturn = r.Event.KeyEvent.wVirtualKeyCode;
 		//this should make sure that checkKeyPressed is not called twice for arrow keys
 		if (toReturn == 224)
 			toReturn = CheckKeyPressed(waitTime);
 
-		
+
 		FlushConsoleInputBuffer(h);
 	}
 	return toReturn;
@@ -99,10 +99,11 @@ int CheckKeyPressed(int waitTime)
 //readconsoleinput does not work properly on some systems.
 int CheckKeyPressed1()
 {
-	int a=0;
-//	if (kbhit())
-	{	a = _getch();
-		if (a==224)    //arrow key
+	int a = 0;
+	//	if (kbhit())
+	{
+		a = _getch();
+		if (a == 224)    //arrow key
 			return CheckKeyPressed1();
 	}
 	return a;
@@ -110,13 +111,13 @@ int CheckKeyPressed1()
 
 
 
-void GetMaxWindowSize(int &maxHorizontal,int &maxVertical)
+void GetMaxWindowSize(int& maxHorizontal, int& maxVertical)
 {
-    COORD c;
-//    c.X = x;
-//    c.Y = y;
-	
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	COORD c;
+	//    c.X = x;
+	//    c.Y = y;
+
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
 	c = GetLargestConsoleWindowSize(h);
 
 }
@@ -124,67 +125,67 @@ void GetMaxWindowSize(int &maxHorizontal,int &maxVertical)
 //set the title of the window
 void SetWindowTitle(char Title[])
 {
-    SetConsoleTitle((LPCWSTR)Title);
+	SetConsoleTitle((LPCWSTR)Title);
 }
 
 
-void GetMaxWindowCoordinates(int &x,int &y)
+void GetMaxWindowCoordinates(int& x, int& y)
 {
-    CONSOLE_SCREEN_BUFFER_INFO info;
+	CONSOLE_SCREEN_BUFFER_INFO info;
 
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
-    GetConsoleScreenBufferInfo(h,&info);
-    x = info.srWindow.Right;
-    y = info.srWindow.Bottom;
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	GetConsoleScreenBufferInfo(h, &info);
+	x = info.srWindow.Right;
+	y = info.srWindow.Bottom;
 }
 
 //won't set for more than a certain height and certain width, depending
 //upon your system
-void SetWindowSize(int width,int height)
+void SetWindowSize(int width, int height)
 {
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
-    bool bAbs = true;
-    SMALL_RECT r;
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+	bool bAbs = true;
+	SMALL_RECT r;
 
-    r.Left = 0;
-    r.Top  = 0;
-    r.Right = width;
-    r.Bottom = height;
+	r.Left = 0;
+	r.Top = 0;
+	r.Right = width;
+	r.Bottom = height;
 
-    SetConsoleWindowInfo(h,bAbs,&r);
+	SetConsoleWindowInfo(h, bAbs, &r);
 }
 
 //changes the color of a certain co-ordinate
 //color can be BACKGROUND_GREEN, BACKGROUND_BLUE,BACKGROUND_RED or a combination of these using | operator
-bool SetColorAtPoint(int x,int y,int color)
+bool SetColorAtPoint(int x, int y, int color)
 {
-    COORD c,size;
-    c.X = x;
-    c.Y = y;
-    size.X = 1;
-    size.Y = 1;
+	COORD c, size;
+	c.X = x;
+	c.Y = y;
+	size.X = 1;
+	size.Y = 1;
 
 
-    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
-    
-    WORD w = color;
-    unsigned long written = 0;
+	HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
 
-    WriteConsoleOutputAttribute(h,&w,1,c,&written);
+	WORD w = color;
+	unsigned long written = 0;
 
-    if (written)
-        return true;
+	WriteConsoleOutputAttribute(h, &w, 1, c, &written);
 
-    return false;
+	if (written)
+		return true;
+
+	return false;
 }
 #include<cmath>
 void Circle(int a, int b, int radius, COLORREF colVal)
 {
 	float x, y, change = 0;
-	x = a-radius;
-	for (;x <= radius + a;x+=0.005)
+	x = a - radius;
+	for (; x <= radius + a; x += 0.005)
 	{
-		y = b+sqrt((radius*radius)-((x*x)+(a*a)-(2*a*x)));
+		y = b + sqrt((radius * radius) - ((x * x) + (a * a) - (2 * a * x)));
 		change = y - b;
 		mySetPixel(x, b - change, colVal);
 		mySetPixel(x, y, colVal);
