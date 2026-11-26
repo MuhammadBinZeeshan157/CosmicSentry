@@ -1,6 +1,5 @@
 #include <iostream>
 #include <conio.h>
-
 #include "myconsole.h"
 #include "mygraphics.h"
 
@@ -77,7 +76,7 @@ void addEntity(int type, int lane);
 void updateEntities();
 void drawEntity(int entityIndex, bool isDestroying);
 void deleteEntity(int entityIndex);
-void entitySpawner();
+void entitySpawner(int & spawnTimer);
 void restartGame(bool ishardcore = false);
 void displayMainMenu(int & selectedOption, bool & menuDrwan);
 void displayGameOver();
@@ -101,7 +100,8 @@ int main()
 	info.bVisible = FALSE;
 	SetConsoleCursorInfo(GetStdHandle(STD_OUTPUT_HANDLE), &info);
 
-	// Maximizing window
+	// Maximizing windo
+	
 	ShowWindow(GetConsoleWindow(), SW_MAXIMIZE);
 	Sleep(500);
 
@@ -171,7 +171,7 @@ void drawPlayer()
 {
 	if (playerData[4] == 1)
 	{
-		int r = 80;
+		int r = 80; 
 		// Erase previous position
 		myRect(playerData[2], playerData[3] - 40, playerData[2] + 120, playerData[3] + 40, palette[0], palette[0]);
 		myEllipse(playerData[2] - r, playerData[3] - r, playerData[2] + r, playerData[3] + r, palette[0], palette[0]);
