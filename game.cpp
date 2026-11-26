@@ -115,6 +115,7 @@ int main()
 
 	int selectedOption = 0;
 	bool menuDrawn = false;
+	int spawnTimer = 0;
 
 // Game  loop
 	while (running)
@@ -132,7 +133,7 @@ int main()
 			updatePlayer();
 			updateBullets();
 			updateEntities();
-			entitySpawner();
+			entitySpawner(spawnTimer);
 		}
 
 		Sleep(10);
@@ -502,9 +503,8 @@ void displayMainMenu(int & selectedOption,  bool& menuDrawn)
 	}
 }
 
-void entitySpawner()
+void entitySpawner(int & spawnTimer)
 {
-	static int spawnTimer = 0;
 	spawnTimer++;
 	if (spawnTimer >= 60)
 	{
