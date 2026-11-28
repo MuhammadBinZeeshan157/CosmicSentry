@@ -557,6 +557,7 @@ void updateEntities()
 						playerData[4] = 1;
 						if (playerData[6] <= 0)
 						{
+							saveHighscore();
 							restartGame(false);
 						}
 					}
@@ -687,7 +688,20 @@ int loadHighscore()
 	}
 }
 
+void saveHighscore()
+{
+	ofstream outFile("highscore.txt");
 
+	if (!outFile)
+	{
+		cerr<< "Error opening file for writing!"<<endl;
+	}
+	else
+	{
+		outFile << playerData[9];
+		outFile.close();
+	}
+}
 
 void entitySpawner()
 {
