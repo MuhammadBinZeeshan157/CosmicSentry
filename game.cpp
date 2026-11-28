@@ -9,6 +9,7 @@ Wahab Ikram 26L-0644
 
 #include <iostream>
 #include <conio.h>
+#include <fstream>
 
 #include "myconsole.h"
 #include "mygraphics.h"
@@ -100,7 +101,7 @@ void addEntity(int type, int lane);
 void updateEntities();
 void drawEntity(int entityIndex, bool isDestroying);
 void deleteEntity(int entityIndex);
-void entitySpawner(int & spawnTimer);
+void entitySpawner();
 void restartGame(bool ishardcore = false);
 void displayMainMenu(int & selectedOption, bool & menuDrwan);
 void displayGameOver();
@@ -580,6 +581,8 @@ int loadHighscore()
 		return highscore;
 	}
 }
+
+
 
 void entitySpawner()
 {
