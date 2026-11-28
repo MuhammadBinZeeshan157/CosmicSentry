@@ -77,6 +77,8 @@ RECT windowArea;
 int middleLaneY;
 
 char livesText[] = "Lives:";
+char scoreText[] = "Score:";
+char highscoreText[] = "Highscore:";
 char powerupText[] = "Powerup:";
 
 /*
@@ -86,8 +88,31 @@ entitySpawnerData[2]: minimum spawn time
 entitySpawnerData[3]: maximum spawn time
 entitySpawnerData[4]: speedy enemy chance
 entitySpawnerData[5]: big enemy chance
+entitySpawnerData[6]: current boss spawn timer
+entitySpawnerData[7]: boss spawn time
 */
-int entitySpawnerData[6] = { 0, 20, 30, 60, 0, 0 };
+int entitySpawnerData[8] = {0, 20, 30, 60, 0, 0, 1000, 1000};
+
+/*
+bossData[0]: If the boss exists right now (0 for no, 1 for yes)
+bossData[1]: The boss’s current x position
+bossData[2]: The boss’s current y position
+bossData[3]: The boss’s previous x position
+bossData[4]: The boss’s previous y position
+bossData[5]: If the boss is to be redrawn (0 for no, 1 for yes)
+bossData[6]: The amount of hp the boss has left
+bossData[7]: HP of shield
+bossData[8]: spawns until shield goes up
+bossData[9]: current enemy spawn time
+bossData[10]: enemy spawn time
+bossData[11]: current waves per spawn
+bossData[12]: waves per spawn
+bossData[13]: current delay per wave
+bossData[14]: delay per wave
+*/
+int bossData[15] = {0, 0, 0, 0, 0, 1, 20, 0, 3, 90, 90, 3, 3, 0, 12};
+
+const int numCharArrayLimit = 10;
 
 // Initializing functions
 void updatePlayer();
@@ -110,6 +135,7 @@ void saveHighscore();
 void updateBossfight();
 void drawBossfight(bool isDestroying);
 int clamp(int value, int min, int max);
+void convertIntToCharArray(char charArray[numCharArrayLimit], int number);
 
 int main()
 {
@@ -155,9 +181,11 @@ int main()
 			updateEntities();
 			updateBullets();
 			entitySpawner();
+			if (bossData[0] == 1)
+				updateBossfight();
 		}
 
-		Sleep(10);
+		Sleep(5);
 	}
 
 	return 0;
@@ -231,10 +259,31 @@ void drawPlayer()
 			livesX += 50;
 			myRect(livesX - 20, livesY - 20, livesX + 20, livesY + 20, palette[1], palette[1]);
 		}
-		myDrawText(50, middleLaneY + 690, 20, livesText, palette[1], palette[0]);
 
 		myRect(300, middleLaneY + 520, 420, middleLaneY + 640, palette[1], palette[0]);
 		myDrawText(330, middleLaneY + 480, 20, powerupText, palette[1], palette[0]);
+
+		if (playerData[7] != -1)
+		{
+			myEllipse(330, middleLaneY + 550, 390, middleLaneY + 610, palette[1], palette[1]);
+		}
+
+		myDrawText(50, middleLaneY + 550, 20, scoreText, palette[1], palette[0]);
+		myDrawText(50, middleLaneY + 600, 20, highscoreText, palette[1], palette[0]);
+
+		char scoreCharArray[numCharArrayLimit];
+		char highscoreCharArray[numCharArrayLimit];
+		for (int i = 0; i < numCharArrayLimit; i++)
+		{
+			scoreCharArray[i] = '\0';
+			highscoreCharArray[i] = '\0';
+		}
+
+		convertIntToCharArray(scoreCharArray, playerData[8]);
+		convertIntToCharArray(highscoreCharArray, playerData[9]);
+
+		myDrawText(150, middleLaneY + 550, 20, scoreCharArray, palette[1], palette[0]);
+		myDrawText(150, middleLaneY + 600, 20, highscoreCharArray, palette[1], palette[0]);
 
 		// Setting prev x and y to current x and y
 		playerData[2] = playerData[0];
@@ -259,9 +308,12 @@ void addBullet(int type)
 			bulletList[i][6] = playerData[5];
 			bulletList[i][7] = 0;                      // move timer
 
-			// power up bullet us the player power up
-			if (type != 0)
-				playerData[7] = -1;
+			if (type == 1)
+			{
+				bulletList[i][7] = 5;
+				bulletCollisionCheck(i);
+				drawBullet(i, false);
+			}
 
 			break; // bullet added, stop searching
 		}
@@ -276,22 +328,57 @@ void bulletCollisionCheck(int bulletIndex)
 		if (entityList[i][0] != -1 && entityList[i][6] == bulletList[bulletIndex][6])
 		{
 			// Collision check
-			int bulletX = bulletList[bulletIndex][1];
-			int entityX = entityList[i][1];
-			if (entityX - bulletX < 40)
+
+			if (bulletList[bulletIndex][0] != 1)
 			{
-				if (entityList[i][0] != 0)
+				int bulletX = bulletList[bulletIndex][1];
+				int entityX = entityList[i][1];
+				if (entityX - bulletX < 40)
 				{
-					playerData[8] += 50;
+					if (entityList[i][0] != 0)
+					{
+						playerData[8] += 50;
+
+						if (playerData[8] > playerData[9])
+							playerData[9] = playerData[8];
+
+						playerData[4] = 1;
+					}
+
+					entityList[i][8]--;
+
+					if (entityList[i][8] <= 0)
+					{
+						deleteEntity(i);
+					}
+					deleteBullet(bulletIndex);
 				}
-
+			}
+			else
+			{
 				entityList[i][8]--;
-
 				if (entityList[i][8] <= 0)
 				{
 					deleteEntity(i);
 				}
-				deleteBullet(bulletIndex);
+			}
+		}
+	}
+
+	if (bulletList[bulletIndex][0] != -1 && bossData[0] == 1)
+	{
+		int bulletX = bulletList[bulletIndex][1];
+
+		if (bossData[1] - bulletX < 40)
+		{
+			bossData[5] = 1;
+			bossData[6]--;
+			if (bossData[6] <= 0)
+			{
+				drawBossfight(true);
+				bossData[0] = 0;
+				entitySpawnerData[6] = entitySpawnerData[7];
+				playerData[4] = 1;
 			}
 		}
 	}
@@ -308,14 +395,18 @@ void updateBullets()
 			if (bulletList[i][7] <= 0)
 			{
 				bulletList[i][7] = 1;      // reset timer
-				bulletList[i][1] += 30;
-				bulletList[i][5] = 1;      // needs redraw
+				if (bulletList[i][0] != 1)
+				{
+					bulletList[i][1] += 30;
+					bulletList[i][5] = 1; // needs redraw
+				}
+				else
+					deleteBullet(i);
 
 				// Bullet went off-screen
 				if (bulletList[i][1] > windowArea.right)
 				{
 					deleteBullet(i);
-					//continue;
 				}
 			}
 			else
@@ -336,15 +427,17 @@ void drawBullet(int bulletIndex, bool isDestroying)
 
 	if (bulletList[bulletIndex][5] == 1)
 	{
-		myRect(prevX - 5, prevY - 16, prevX + 65, prevY + 16, palette[0], palette[0]);
-
+		if (type == 0)
+			myRect(prevX, prevY - 4, prevX + 40, prevY + 4, palette[0], palette[0]);
+		else if (type == 1)
+			myRect(prevX, prevY - 10, prevX + 2000, prevY + 10, palette[0], palette[0]);
 
 		if (isDestroying == false)
 		{
 			if (type == 0)
 				myRect(x, y - 4, x + 40, y + 4, palette[1], palette[1]);
 			else if (type == 1)
-				myRect(x, y - 10, x + 60, y + 10, RGB(255, 210, 0), RGB(255, 200, 0));
+				myRect(x, y - 10, x + 2000, y + 10, RGB(255, 210, 0), RGB(255, 200, 0));
 			else
 				myEllipse(x, y - 15, x + 50, y + 15, RGB(0, 205, 255), RGB(0, 200, 255));
 		}
@@ -443,12 +536,10 @@ void updateEntities()
 				// Damage player if entity has reached spaceship, else reset move timer
 				if (entityList[i][1] <= 150)
 				{
-					// Destroy entity and perform action according to if the entity was a powerup or enemy
-					entityList[i][0] = -1;
-
 					if (entityList[i][0] == 0)
 					{
-						playerData[7] = rand() % 2;
+						playerData[7] = 0;//rand() % 2;
+						playerData[4] = 1;
 					}
 					else
 					{
@@ -459,7 +550,8 @@ void updateEntities()
 							restartGame(false);
 						}
 					}
-
+					// Destroy entity and perform action according to if the entity was a powerup or enemy
+					entityList[i][0] = -1;
 				}
 				else
 				{
@@ -523,7 +615,7 @@ void displayMainMenu(int& selectedOption, bool& menuDrawn)
 		char title[] = "COSMIC SENTRY";
 		myDrawTextWithFont(windowArea.right / 2 - 200, middleLaneY - 200, 60, title, RGB(255, 255, 255), RGB(0, 0, 0));
 
-		char options[3][50] = { "START Game", "HIGH SCORE", "EXIT" };
+		char options[3][50] = { "PLAY", "HARDCORE", "EXIT" };
 		int optionCount = 3;
 
 		for (int i = 0; i < optionCount; i++)
@@ -553,8 +645,12 @@ void displayMainMenu(int& selectedOption, bool& menuDrawn)
 	{
 		if (selectedOption == 0)
 		{
-			system("cls");
 			restartGame(false);
+			menuDrawn = false;
+		}
+		if (selectedOption == 1)
+		{
+			restartGame(true);
 			menuDrawn = false;
 		}
 		else if (selectedOption == 2)
@@ -583,37 +679,68 @@ int loadHighscore()
 
 void entitySpawner()
 {
-	if (entitySpawnerData[1] == 0)
+	if (bossData[0] == 0)
 	{
-		int type = 1;
-		int roll = rand() % 100;
-
-		if (roll < entitySpawnerData[4])
-			type = 2;
-		else if (roll < entitySpawnerData[5] + entitySpawnerData[4])
-			type = 3;
-
-		addEntity(type, rand() % 3);
-		entitySpawnerData[0]++;
-		entitySpawnerData[1] = entitySpawnerData[2] + (rand() % (entitySpawnerData[3] - entitySpawnerData[2]));
-
-		if (entitySpawnerData[0] % 3 == 0)
+		if (entitySpawnerData[1] == 0)
 		{
-			entitySpawnerData[2] = clamp(entitySpawnerData[2] - 4, 12, 999);
-			entitySpawnerData[3] = clamp(entitySpawnerData[3] - 7, 40, 999);
+			int type = 1;
+			int roll = rand() % 100;
+
+
+			if (roll < 10)
+			{
+				type = 0;
+			}
+			else
+			{
+				if (roll < entitySpawnerData[4])
+					type = 2;
+				else if (roll < entitySpawnerData[5] + entitySpawnerData[4])
+					type = 3;
+			}
+
+			addEntity(type, rand() % 3);
+			entitySpawnerData[0]++;
+			entitySpawnerData[1] = entitySpawnerData[2] + (rand() % (entitySpawnerData[3] - entitySpawnerData[2]));
+
+			if (entitySpawnerData[0] % 3 == 0)
+			{
+				entitySpawnerData[2] = clamp(entitySpawnerData[2] - 4, 12, 999);
+				entitySpawnerData[3] = clamp(entitySpawnerData[3] - 7, 40, 999);
+			}
+			if (entitySpawnerData[0] % 5 == 0)
+			{
+				entitySpawnerData[4] = clamp(entitySpawnerData[4] + 10, 0, 30);
+			}
+			if (entitySpawnerData[0] % 6 == 0)
+			{
+				entitySpawnerData[5] = clamp(entitySpawnerData[5] + 8, 0, 30);
+			}
 		}
-		if (entitySpawnerData[0] % 5 == 0)
+		else
 		{
-			entitySpawnerData[4] = clamp(entitySpawnerData[4] + 10, 0, 30);
+			entitySpawnerData[1]--;
 		}
-		if (entitySpawnerData[0] % 6 == 0)
+
+		if (entitySpawnerData[6] <= 0)
 		{
-			entitySpawnerData[5] = clamp(entitySpawnerData[5] + 8, 0, 30);
+			bossData[0] = 1;
+			bossData[1] = windowArea.right;
+			bossData[2] = middleLaneY;
+			bossData[3] = bossData[1];
+			bossData[4] = bossData[2];
+			bossData[5] = 1;
+
+			bossData[6] = bossData[7];
+			bossData[8] = 3;
+			bossData[9] = bossData[10];
+			bossData[11] = bossData[12];
+			bossData[13] = bossData[14];
 		}
-	}
-	else
-	{
-		entitySpawnerData[1]--;
+		else
+		{
+			//entitySpawnerData[6]--;
+		}
 	}
 }
 
@@ -625,4 +752,73 @@ int clamp(int value, int min, int max)
 		return min;
 	else
 		return value;
+}
+
+void updateBossfight()
+{
+	if (bossData[9] <= 0)
+	{
+		if (bossData[11] > 0)
+		{
+			if (bossData[13] <= 0)
+			{
+				addEntity(rand() % 3 + 1, 0);
+				addEntity(rand() % 3 + 1, 1);
+				addEntity(rand() % 3 + 1, 2);
+				bossData[13] = bossData[14];
+				bossData[11]--;
+			}
+			else
+			{
+				bossData[13]--;
+			}
+		}
+		else
+		{
+			bossData[8]--;
+			bossData[9] = bossData[10];
+			bossData[11] = bossData[12];
+
+			if (bossData[8] <= 0)
+			{
+				bossData[7] = 5;
+				bossData[8] = 3;
+			}
+		}
+	}
+	else
+	{
+		bossData[9]--;
+	}
+
+	drawBossfight(false);
+}
+
+void convertIntToCharArray(char charArray[numCharArrayLimit], int number)
+{
+	char reverseOrderArray[numCharArrayLimit];
+	int numberLength = 0;
+
+	if (number == 0)
+	{
+		reverseOrderArray[0] = 48;
+		numberLength = 1;
+	}
+	while (number != 0)
+	{
+		int digit = number % 10;
+		number /= 10;
+		reverseOrderArray[numberLength] = 48 + digit;
+		numberLength++;
+	}
+
+	for (int i = numberLength - 1; i >= 0; i--)
+	{
+		charArray[numberLength - 1 - i] = reverseOrderArray[i];
+	}
+}
+
+void drawBossfight(bool isDestroying)
+{
+
 }
