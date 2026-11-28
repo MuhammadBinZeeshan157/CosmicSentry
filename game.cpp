@@ -178,12 +178,21 @@ int main()
 		}
 		if (gameState == 1)
 		{
-			updatePlayer();
-			updateEntities();
-			updateBullets();
-			entitySpawner();
-			if (bossData[0] == 1)
-				updateBossfight();
+			if (keyPress == 'M')
+			{
+				// for going back to the menue when palyer press M
+				gameState = 0;       
+				menuDrawn = false;   
+			}
+			else
+			{
+				updatePlayer();
+				updateEntities();
+				updateBullets();
+				entitySpawner();
+				if (bossData[0] == 1)
+					updateBossfight();
+			}
 		}
 
 		Sleep(5);
