@@ -110,7 +110,7 @@ bossData[12]: waves per spawn
 bossData[13]: current delay per wave
 bossData[14]: delay per wave
 */
-int bossData[15] = {0, 0, 0, 0, 0, 1, 20, 0, 3, 90, 90, 3, 3, 0, 12};
+int bossData[15] = {1, 0, 0, 0, 0, 1, 20, 0, 3, 90, 90, 3, 3, 0, 12};
 
 const int numCharArrayLimit = 10;
 
@@ -129,7 +129,7 @@ void deleteEntity(int entityIndex);
 void entitySpawner();
 void restartGame(bool ishardcore = false);
 void displayMainMenu(int & selectedOption, bool & menuDrwan);
-void displayGameOver();
+void displayGameOver(int& selectedOption, bool& menuDrawn);
 int loadHighscore();
 void saveHighscore();
 void updateBossfight();
@@ -164,7 +164,12 @@ int main()
 	GetClientRect(GetConsoleWindow(), &windowArea);
 	middleLaneY = windowArea.bottom / 2;
 	playerData[1] = middleLaneY;
-
+	playerData[9] = loadHighscore();
+	
+	int gameOverSelectedOption = 0;
+	bool gameOverDrawn = false;
+	int prevGameState = 0;
+	
 	// Game loop
 	while (running)
 	{
@@ -174,6 +179,11 @@ int main()
 
 		if (gameState == 0)
 		{
+			if (prevGameState != 0)
+			{
+				selectedOption = 0;
+				menuDrawn = false;
+			}
 			displayMainMenu(selectedOption, menuDrawn);
 		}
 		if (gameState == 1)
@@ -194,7 +204,18 @@ int main()
 					updateBossfight();
 			}
 		}
-
+		if (gameState == 2)
+		{
+			if (prevGameState != 2)
+			{
+				gameOverSelectedOption = 0;
+				gameOverDrawn = false;
+			}
+			displayGameOver(gameOverSelectedOption, gameOverDrawn);
+		}
+		
+		prevGameState = gameState;
+		
 		Sleep(5);
 	}
 
@@ -203,6 +224,9 @@ int main()
 
 void updatePlayer()
 {
+	if (gameState != 1)
+		return;
+
 	if (keyPress == UPKEY && playerData[1] > middleLaneY - 250)
 	{
 		playerData[1] -= 250;
@@ -381,14 +405,22 @@ void bulletCollisionCheck(int bulletIndex)
 
 		if (bossData[1] - bulletX < 40)
 		{
-			bossData[5] = 1;
-			bossData[6]--;
-			if (bossData[6] <= 0)
+			static int lastHitFrame = 0;
+			static int currentFrame = 0;
+			currentFrame++;
+			
+			if (currentFrame != lastHitFrame)
 			{
-				drawBossfight(true);
-				bossData[0] = 0;
-				entitySpawnerData[6] = entitySpawnerData[7];
-				playerData[4] = 1;
+				lastHitFrame = currentFrame;
+				bossData[5] = 1;
+				bossData[6]--;
+				if (bossData[6] <= 0)
+				{
+					drawBossfight(true);
+					bossData[0] = 0;
+					entitySpawnerData[6] = entitySpawnerData[7];
+					playerData[4] = 1;
+				}
 			}
 		}
 	}
@@ -396,6 +428,9 @@ void bulletCollisionCheck(int bulletIndex)
 
 void updateBullets()
 {
+	if (gameState != 1)
+		return;
+
 	for (int i = 0; i < bulletCountLimit; i++)
 	{
 		// work only if the bullet exist 
@@ -532,6 +567,9 @@ void drawEntity(int entityIndex, bool isDestroying)
 }
 void updateEntities()
 {
+	if (gameState != 1)
+		return;
+
 	for (int i = 0; i < entityCountLimit; i++)
 	{
 		// Check if entity exists
@@ -557,8 +595,13 @@ void updateEntities()
 						playerData[4] = 1;
 						if (playerData[6] <= 0)
 						{
-							saveHighscore();
-							restartGame(false);
+							if (playerData[6] <= 0){
+								gameState = 2;              
+								saveHighscore();
+								myRect(0, 0, 2000, 2000, palette[0], palette[0]);
+								return;
+							}
+							//restartGame(false);
 						}
 					}
 					// Destroy entity and perform action according to if the entity was a powerup or enemy
@@ -659,7 +702,7 @@ void displayMainMenu(int& selectedOption, bool& menuDrawn)
 			restartGame(false);
 			menuDrawn = false;
 		}
-		if (selectedOption == 1)
+		else if (selectedOption == 1)
 		{
 			restartGame(true);
 			menuDrawn = false;
@@ -668,6 +711,7 @@ void displayMainMenu(int& selectedOption, bool& menuDrawn)
 		{
 			running = false;
 		}
+		keyPress = 0;
 	}
 }
 
@@ -817,6 +861,12 @@ void updateBossfight()
 		bossData[9]--;
 	}
 
+	if (bossData[1] > 400)
+	{
+		bossData[1] -= 2;
+		bossData[5] = 1;
+	}
+
 	drawBossfight(false);
 }
 
@@ -846,5 +896,112 @@ void convertIntToCharArray(char charArray[numCharArrayLimit], int number)
 
 void drawBossfight(bool isDestroying)
 {
+    if (bossData[0] != 1)
+        return;
 
+    int x = bossData[1];
+    int y = bossData[2];
+    int prevX = bossData[3];
+    int prevY = bossData[4];
+
+    if (bossData[5] == 1 || isDestroying || x != prevX || y != prevY)
+    {
+        myRect(prevX - 50, prevY - 100, prevX + 150, prevY + 80, palette[0], palette[0]);
+
+        if (isDestroying == false && x >= 205)
+        {
+            myRect(x - 40, y - 70, x + 140, y + 70, palette[1], palette[0]);
+            
+            myEllipse(x - 20, y - 50, x + 120, y + 50, RGB(255, 0, 0), RGB(150, 0, 0));
+            
+            if (bossData[7] > 0)
+            {
+                myEllipse(x - 50, y - 80, x + 150, y + 80, RGB(0, 200, 255), RGB(0, 0, 0));
+            }
+            
+            myRect(x - 40, y - 90, x + 140, y - 80, palette[1], palette[1]);
+            
+             int hpWidth = 180 * bossData[6] / 20;
+            myRect(x - 40, y - 90, x - 40 + hpWidth, y - 80, RGB(0, 255, 0), RGB(0, 255, 0));
+        }
+        bossData[3] = x;
+        bossData[4] = y;
+        bossData[5] = 0;  
+    }
+}
+void displayGameOver(int& selectedOption, bool& drawn)
+{
+	char scoreText[] = " Score:";
+	char highScoreText[] = "High Score:";
+	char scoreCharArray[numCharArrayLimit];
+	char highscoreCharArray[numCharArrayLimit];
+	for (int i = 0; i < numCharArrayLimit; i++)
+	{
+		scoreCharArray[i] = '\0';
+		highscoreCharArray[i] = '\0';
+	}
+	
+	convertIntToCharArray(scoreCharArray, playerData[8]);
+	convertIntToCharArray(highscoreCharArray, playerData[9]);
+
+	char gameOverText[] = "GAME OVER!";
+	
+	if (!drawn)
+	{
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 100, 60, gameOverText, RGB(255, 50, 50), RGB(0, 0, 0));
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY, 30, scoreText, RGB(255, 210, 0), RGB(0, 0, 0));
+		myDrawTextWithFont(windowArea.right / 2 - 40, middleLaneY, 30, scoreCharArray, RGB(255, 210, 0), RGB(0, 0, 0));
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 80, 30, highScoreText, RGB(0, 255, 100), RGB(0, 0, 0));
+		myDrawTextWithFont(windowArea.right / 2 + 10, middleLaneY + 80, 30, highscoreCharArray, RGB(0, 255, 100), RGB(0, 0, 0));
+
+		char options[3][50] = { "RESTART", "MAIN MENU", "EXIT" };
+		int optionCount = 3;
+
+		for (int i = 0; i < optionCount; i++)
+		{
+			int y = middleLaneY + 180 + i * 60;
+			COLORREF textColor = (i == selectedOption) ? RGB(255, 210, 0) : RGB(200, 200, 200);
+			myDrawTextWithFont(windowArea.right / 2 - 100, y, 40, options[i], textColor, RGB(0, 0, 0));
+		}
+
+		char hint[] = "ENTER to retry, ESC for menu";
+		myDrawText(windowArea.right / 2 - 50, middleLaneY + 800, 20, hint, RGB(150, 150, 150), RGB(0, 0, 0));
+
+		drawn = true;
+	}
+
+
+	if (keyPress == UPKEY && selectedOption > 0)
+	{
+		selectedOption--;
+		drawn = false;
+	}
+	else if (keyPress == DOWNKEY && selectedOption < 2)
+	{
+		selectedOption++;
+		drawn = false;
+	}
+	else if (keyPress == 13) // 13 is the ASCII  of ENTER  key
+	{
+		if (selectedOption == 0)
+		{
+			restartGame(false);
+			drawn = false;
+		}
+		else if (selectedOption == 1)
+		{
+			gameState = 0;
+			drawn = false;
+		}
+		else if (selectedOption == 2)
+		{
+			running = false;
+		}
+		keyPress = 0;
+	}
+	else if (keyPress == ESCKEY) {
+		gameState = 0;
+		drawn = false;
+		keyPress = 0;
+	}
 }
