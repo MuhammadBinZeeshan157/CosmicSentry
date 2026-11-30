@@ -31,6 +31,9 @@ bool menuDrawn = false;
 
 RECT windowArea;
 int middleLaneY;
+const int playerNameLimit = 16;  // just 15 character and space 
+char playerName[playerNameLimit] = "Player";
+char playerLabelText[] = "Player:";
 
 char livesText[] = "Lives:";
 char scoreText[] = "Score:";
@@ -163,6 +166,7 @@ void updateBossfight();														// Muhammad Bin Zeeshan
 void drawBossfight(bool isDestroying);										// Wahab Ikram
 int clamp(int value, int min, int max);										// Muhammad Bin Zeeshan
 void convertIntToCharArray(char charArray[numCharArrayLimit], int number);	// Muhammad Bin Zeeshan
+void askPlayerName();                                                       //Muhamad Umair
 void playWinSound()                                                         //Muhammad Umair
 {
  Beep(523, 200);
@@ -197,7 +201,8 @@ int main()
 		turretPowerupData[i][1] = 30;
 		turretPowerupData[i][2] = 0;
 	}
-
+	//before the name game strat to ask palyer name
+    askPlayerName();
 	// Hiding cursor
 	CONSOLE_CURSOR_INFO info;
 	info.dwSize = 1;
@@ -365,6 +370,9 @@ void drawPlayer()
 
 		// Draw UI at the bottom
 		myLine(-5, middleLaneY + 450, 2000, middleLaneY + 450, palette[1]);
+		  // Player name at top
+		myDrawText(20, middleLaneY - 330, 20, playerLabelText, palette[1], palette[4]);
+        myDrawText(20, middleLaneY - 300, 20, playerName, palette[1], palette[4]);
 
 		int livesX = 50, livesY = middleLaneY + 490;
 		myDrawText(50, middleLaneY + 490, 20, livesText, palette[1], palette[0]);
@@ -1141,12 +1149,14 @@ void displayGameOver(int& selectedOption, bool& drawn)
 	convertIntToCharArray(highscoreCharArray, playerData[9]);
 
 	char gameOverText[] = "GAME OVER!";
-	
+	char gameOverPlayerText[] = "Player:";
 	if (!drawn)
 	{
 		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 100, 60, gameOverText, RGB(255, 50, 50), RGB(0, 0, 0));
 		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY, 30, scoreText, RGB(255, 210, 0), RGB(0, 0, 0));
 		myDrawTextWithFont(windowArea.right / 2 - 40, middleLaneY, 30, scoreCharArray, RGB(255, 210, 0), RGB(0, 0, 0));
+	    myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 40, 30, gameOverPlayerText, RGB(255, 255, 255), RGB(0, 0, 0));
+        myDrawTextWithFont(windowArea.right / 2 - 30, middleLaneY - 40, 30, playerName, RGB(255, 255, 255), RGB(0, 0, 0));
 		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 80, 30, highScoreText, RGB(0, 255, 100), RGB(0, 0, 0));
 		myDrawTextWithFont(windowArea.right / 2 + 10, middleLaneY + 80, 30, highscoreCharArray, RGB(0, 255, 100), RGB(0, 0, 0));
 
@@ -1201,4 +1211,25 @@ void displayGameOver(int& selectedOption, bool& drawn)
 		keyPress = 0;
 	}
 	
+}
+void askPlayerName()
+{
+ cout << "=============================" << endl;
+ cout << " COSMIC SENTRY " << endl;
+ cout << "=============================" << endl << endl;
+ cout << "Enter your name (max 15 characters): ";
+
+ cin.getline(playerName, playerNameLimit);
+
+ if (cin.fail())
+ {
+  cin.clear();
+  cin.ignore(1000, '\n');
+ }
+
+ if (playerName[0] == '\0')
+ {
+  playerName[0] = 'P'; playerName[1] = 'l'; playerName[2] = 'a'; playerName[3] = 'y';
+  playerName[4] = 'e'; playerName[5] = 'r'; playerName[6] = '\0';
+ }
 }
