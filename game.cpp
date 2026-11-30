@@ -174,6 +174,7 @@ void playWinSound();                                                        // M
 void playLoseSound();                                                       // Muhammad Umair
 void displayControls(bool& menuDrawn);										// Muhammad Bin Zeeshan
 
+// Plays a sound when starting the game
 void playWinSound()
 {
  Beep(523, 200);
@@ -182,6 +183,7 @@ void playWinSound()
  Beep(1047, 500);
 }
 
+// Plays a sound when the player loses
 void playLoseSound()
 {
  Beep(466, 350); 
@@ -189,6 +191,8 @@ Beep(440, 350);
 Beep(415, 350);
 Beep(392, 900); 
 }
+
+// Initializes the game and contains the game loop
 int main()
 {
 	// Initializing bullet and entity list
@@ -300,6 +304,7 @@ int main()
 	return 0;
 }
 
+// Updates the player according to key presses. Handles movement and shooting. Calls drawPlayer at the end
 void updatePlayer()
 {
 	if (gameState != 1)
@@ -364,6 +369,7 @@ void updatePlayer()
 	drawPlayer();
 }
 
+// Renders the player, spaceship and bottom UI
 void drawPlayer()
 {
 	if (playerData[4] == 1)
@@ -456,6 +462,7 @@ void drawPlayer()
 	}
 }
 
+// Draws the extra turret powerup when placed
 void drawTurretPowerup(int lane, bool isDestroying)
 {
 	int turretY = middleLaneY + (-250 + (250 * lane));
@@ -472,6 +479,7 @@ void drawTurretPowerup(int lane, bool isDestroying)
 	}
 }
 
+// Adds a bullet into the list of bullets and initializes all values
 void addBullet(int type, int turretLane)
 {
 	// Finding  the first empty row in bulletList
@@ -508,6 +516,7 @@ void addBullet(int type, int turretLane)
 	}
 }
 
+// Checks if a bullet is colliding with any kind of entity (including the boss)
 void bulletCollisionCheck(int bulletIndex)
 {
 	for (int i = 0; i < entityCountLimit; i++)
@@ -525,7 +534,7 @@ void bulletCollisionCheck(int bulletIndex)
 				{
 					if (entityList[i][0] != 0)
 					{
-						playerData[8] += 50;
+						playerData[8] += 10;
 
 						if (playerData[8] > playerData[9])
 							playerData[9] = playerData[8];
@@ -561,6 +570,7 @@ void bulletCollisionCheck(int bulletIndex)
 		if (bossX - bulletX < 40)
 		{
 			bossData[5] = 1;
+			playerData[8] += 10;
 
 			if (bossData[7] > 0)
 				bossData[7]--;
@@ -580,6 +590,7 @@ void bulletCollisionCheck(int bulletIndex)
 	}
 }
 
+// Updates every single bullet, moving them along and checking for collision
 void updateBullets()
 {
 	if (gameState != 1)
@@ -616,6 +627,8 @@ void updateBullets()
 		}
 	}
 }
+
+// Draws the bullet according to its type
 void drawBullet(int bulletIndex, bool isDestroying)
 {
 	int type = bulletList[bulletIndex][0];
@@ -644,12 +657,16 @@ void drawBullet(int bulletIndex, bool isDestroying)
 		bulletList[bulletIndex][5] = 0;
 	}
 }
+
+// Removes a bullet from the list of bullets 
 void deleteBullet(int bulletIndex)
 {
 	bulletList[bulletIndex][5] = 1;
 	drawBullet(bulletIndex, true);
 	bulletList[bulletIndex][0] = -1;
 }
+
+// Adds an entity into the list of entities, initializing their values. spawnX allows overriding of entity spawn, -1 is default
 void addEntity(int type, int lane, int spawnX)
 {
 	// Keep lane between 0 and 2
@@ -683,6 +700,8 @@ void addEntity(int type, int lane, int spawnX)
 		}
 	}
 }
+
+// Draws an entity according to its type
 void drawEntity(int entityIndex, bool isDestroying)
 {
 	int type = entityList[entityIndex][0];
@@ -770,6 +789,8 @@ void drawEntity(int entityIndex, bool isDestroying)
 		entityList[entityIndex][5] = 0;
 	}
 }
+
+// Updates every single entity, moving them along and performing actions if the player is reached
 void updateEntities()
 {
 	if (gameState != 1)
@@ -827,6 +848,8 @@ void updateEntities()
 		}
 	}
 }
+
+// Deletes an entity from the list of entities
 void deleteEntity(int entityIndex)
 {
 	entityList[entityIndex][5] = 1;     // make sure it gets erased
@@ -834,6 +857,7 @@ void deleteEntity(int entityIndex)
 	entityList[entityIndex][0] = -1;    // entity no longer exists
 }
 
+// Restarts the game, reintializing values and clearing the screen
 void restartGame(bool isHardcore)
 {
 	playWinSound();
@@ -868,6 +892,7 @@ void restartGame(bool isHardcore)
 	inHardcore = isHardcore;
 }
 
+// Displays the main menu and handles input for the options
 void displayMainMenu(int& selectedOption, bool& menuDrawn)
 {
 	if (!menuDrawn)
@@ -927,6 +952,7 @@ void displayMainMenu(int& selectedOption, bool& menuDrawn)
 	}
 }
 
+// Loads the highscore from a text file
 int loadHighscore()
 {
 	ifstream fin("highscore.txt");
@@ -944,6 +970,7 @@ int loadHighscore()
 	}
 }
 
+// Saves the highscore to a text file
 void saveHighscore()
 {
 	ofstream outFile("highscore.txt");
@@ -959,6 +986,7 @@ void saveHighscore()
 	}
 }
 
+// Function that runs every frame, spawns entities and decreases spawn times and increases chance of different enemies as more and more spawn
 void entitySpawner()
 {
 	if (bossData[0] == 0)
@@ -1027,6 +1055,7 @@ void entitySpawner()
 	}
 }
 
+// Basic function to keep a value between two values
 int clamp(int value, int min, int max)
 {
 	if (value > max)
@@ -1037,6 +1066,7 @@ int clamp(int value, int min, int max)
 		return value;
 }
 
+// Handles the logic of the bossfight, when and how to spawn its enemies and when to raise its shield using timers
 void updateBossfight()
 {
 	if (bossData[9] <= 0)
@@ -1099,6 +1129,7 @@ void updateBossfight()
 	drawBossfight(false);
 }
 
+// Converts an integer into a character array containing its digits
 void convertIntToCharArray(char charArray[numCharArrayLimit], int number)
 {
 	char reverseOrderArray[numCharArrayLimit];
@@ -1123,6 +1154,7 @@ void convertIntToCharArray(char charArray[numCharArrayLimit], int number)
 	}
 }
 
+// Draws the boss and its shield if it is up
 void drawBossfight(bool isDestroying)
 {
     if (bossData[0] != 1)
@@ -1175,6 +1207,8 @@ void drawBossfight(bool isDestroying)
         bossData[5] = 0;  
     }
 }
+
+// Displays the game over screen and handles the input
 void displayGameOver(int& selectedOption, bool& drawn)
 {
 	char scoreText[] = " Score:";
@@ -1254,6 +1288,8 @@ void displayGameOver(int& selectedOption, bool& drawn)
 	}
 	
 }
+
+// Asks for the player's name on startup
 void askPlayerName()
 {
  cout << "=============================" << endl;
@@ -1276,6 +1312,7 @@ void askPlayerName()
  }
 }
 
+// Displays the controls screen, waiting for enter to begin the game
 void displayControls(bool& menuDrawn)
 {
 	char controlsText[] = "CONTROLS:";
