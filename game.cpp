@@ -22,8 +22,8 @@ int keyPress = 0;
 bool paused = false;
 bool inHardcore = false;
 
-const int bulletCountLimit = 35;
-const int entityCountLimit = 20;
+const int bulletCountLimit = 40;
+const int entityCountLimit = 25;
 const int numCharArrayLimit = 10;
 
 int selectedOption = 0;
@@ -84,7 +84,8 @@ int entityList[entityCountLimit][9];
 /*This variable tells us what state the game is currently in :
 0->at main menu
 1->playing game
-2->game over*/
+2->game over
+3->controls screen*/
 int gameState = 0;
 
 /*
@@ -99,8 +100,10 @@ palette[7] = Powerup outline
 palette[8] = Powerup fill
 palette[9] = Bullet color
 palette[10] = Laser color
+palette[11] = Boss outline
+palette[12] = Boss fill
 */
-COLORREF palette[11] = { RGB(0, 0, 0), RGB(255, 255, 255), RGB(30, 8, 50), RGB(0, 255, 115), RGB(0, 115, 45), RGB(255, 35, 0), RGB(115, 5, 0), RGB(0, 115, 255), RGB(0, 45, 115), RGB(70, 255, 200), RGB(255, 180, 0) };
+COLORREF palette[13] = { RGB(0, 0, 0), RGB(255, 255, 255), RGB(30, 8, 50), RGB(0, 255, 115), RGB(0, 115, 45), RGB(255, 35, 0), RGB(115, 5, 0), RGB(0, 115, 255), RGB(0, 45, 115), RGB(70, 255, 200), RGB(255, 180, 0), RGB(255, 140, 0), RGB(115, 65, 0)};
 
 /*
 entitySpawnerData[0]: spawn count
@@ -112,7 +115,7 @@ entitySpawnerData[5]: big enemy chance
 entitySpawnerData[6]: current boss spawn timer
 entitySpawnerData[7]: boss spawn time
 */
-int entitySpawnerData[8] = {0, 20, 30, 60, 0, 0, 1000, 1000};
+int entitySpawnerData[8] = {0, 20, 30, 60, 0, 0, 800, 800};
 
 /*
 bossData[0]: If the boss exists right now (0 for no, 1 for yes)
@@ -134,7 +137,7 @@ bossData[15]: wave in which random powerup should spawn
 bossData[16]: Lane in which random powerup should spawn
 bossData[17]: Has powerup info been set for this spawn (0 = false, 1 = true)
 */
-int bossData[18] = {0, 0, 0, 0, 0, 1, 20, 0, 3, 110, 110, 3, 3, 0, 25, -1, -1, 0};
+int bossData[18] = {0, 0, 0, 0, 0, 1, 20, 0, 2, 95, 95, 3, 3, 0, 25, -1, -1, 0};
 
 /*
 turretPowerupData[0]: current shoot timer
@@ -166,8 +169,12 @@ void updateBossfight();														// Muhammad Bin Zeeshan
 void drawBossfight(bool isDestroying);										// Wahab Ikram
 int clamp(int value, int min, int max);										// Muhammad Bin Zeeshan
 void convertIntToCharArray(char charArray[numCharArrayLimit], int number);	// Muhammad Bin Zeeshan
-void askPlayerName();                                                       //Muhamad Umair
-void playWinSound()                                                         //Muhammad Umair
+void askPlayerName();                                                       // Muhammad Umair
+void playWinSound();                                                        // Muhammad Umair
+void playLoseSound();                                                       // Muhammad Umair
+void displayControls(bool& menuDrawn);										// Muhammad Bin Zeeshan
+
+void playWinSound()
 {
  Beep(523, 200);
  Beep(659, 200);
@@ -175,7 +182,7 @@ void playWinSound()                                                         //Mu
  Beep(1047, 500);
 }
 
-void playLoseSound()                                                          //Muhammad Umair
+void playLoseSound()
 {
  Beep(466, 350); 
 Beep(440, 350);
@@ -276,6 +283,14 @@ int main()
 			}
 			displayGameOver(gameOverSelectedOption, gameOverDrawn);
 		}
+		if (gameState == 3)
+		{
+			if (prevGameState != 3)
+			{
+				menuDrawn = false;
+			}
+			displayControls(menuDrawn);
+		}
 		
 		prevGameState = gameState;
 		
@@ -295,12 +310,14 @@ void updatePlayer()
 		playerData[1] -= 250;
 		playerData[4] = 1;
 		playerData[5]--;
+		bossData[5] = 1;
 	}
 	else if (keyPress == DOWNKEY && playerData[1] < middleLaneY + 250)
 	{
 		playerData[1] += 250;
 		playerData[4] = 1;
 		playerData[5]++;
+		bossData[5] = 1;
 	}
 	else if (keyPress == 'Z')
 	{
@@ -314,12 +331,14 @@ void updatePlayer()
 			turretPowerupData[playerData[5]][2] = 250;
 			playerData[7] = -1;
 			playerData[4] = 1;
+			bossData[5] = 1;
 		}
 		else
 		{
 			addBullet(playerData[7] + 1);
 			playerData[7] = -1;
 			playerData[4] = 1;
+			bossData[5] = 1;
 		}
 	}
 
@@ -537,8 +556,9 @@ void bulletCollisionCheck(int bulletIndex)
 	if (bulletList[bulletIndex][0] != -1 && bossData[0] == 1)
 	{
 		int bulletX = bulletList[bulletIndex][1];
+		int bossX = bossData[7] > 0 ? bossData[1] - 100 : bossData[1];
 
-		if (bossData[1] - bulletX < 40)
+		if (bossX - bulletX < 40)
 		{
 			bossData[5] = 1;
 
@@ -583,7 +603,7 @@ void updateBullets()
 					deleteBullet(i);
 
 				// Bullet went off-screen
-				if (bulletList[i][1] > windowArea.right)
+				if (bulletList[i][1] > windowArea.right + 200)
 				{
 					deleteBullet(i);
 				}
@@ -767,7 +787,7 @@ void updateEntities()
 				entityList[i][1] -= 50;
 
 				// Damage player if entity has reached spaceship, else reset move timer
-				if (entityList[i][1] <= 150)
+				if (entityList[i][1] <= 200)
 				{
 					if (entityList[i][0] == 0)
 					{
@@ -816,6 +836,8 @@ void deleteEntity(int entityIndex)
 
 void restartGame(bool isHardcore)
 {
+	playWinSound();
+	system("cls");
 	ClearScreen();
 	myRect(0, 0, 2000, 2000, palette[2], palette[2]);
 
@@ -844,7 +866,6 @@ void restartGame(bool isHardcore)
 
 	gameState = 1;
 	inHardcore = isHardcore;
-	playWinSound();
 }
 
 void displayMainMenu(int& selectedOption, bool& menuDrawn)
@@ -888,12 +909,14 @@ void displayMainMenu(int& selectedOption, bool& menuDrawn)
 	{
 		if (selectedOption == 0)
 		{
-			restartGame(false);
+			gameState = 3;
+			inHardcore = false;
 			menuDrawn = false;
 		}
 		else if (selectedOption == 1)
 		{
-			restartGame(true);
+			gameState = 3;
+			inHardcore = true;
 			menuDrawn = false;
 		}
 		else if (selectedOption == 2)
@@ -927,7 +950,7 @@ void saveHighscore()
 
 	if (!outFile)
 	{
-		cerr<< "Error opening file for writing!"<<endl;
+		cout << "Error opening file for writing!"<<endl;
 	}
 	else
 	{
@@ -964,8 +987,8 @@ void entitySpawner()
 
 			if (entitySpawnerData[0] % 3 == 0)
 			{
-				entitySpawnerData[2] = clamp(entitySpawnerData[2] - 4, 12, 999);
-				entitySpawnerData[3] = clamp(entitySpawnerData[3] - 7, 40, 999);
+				entitySpawnerData[2] = clamp(entitySpawnerData[2] - 4, 4, 999);
+				entitySpawnerData[3] = clamp(entitySpawnerData[3] - 7, 36, 999);
 			}
 			if (entitySpawnerData[0] % 5 == 0)
 			{
@@ -984,7 +1007,7 @@ void entitySpawner()
 		if (entitySpawnerData[6] <= 0)
 		{
 			bossData[0] = 1;
-			bossData[1] = windowArea.right;
+			bossData[1] = windowArea.right + 100;
 			bossData[2] = middleLaneY;
 			bossData[3] = bossData[1];
 			bossData[4] = bossData[2];
@@ -992,7 +1015,7 @@ void entitySpawner()
 
 			bossData[6] = 20;
 			bossData[7] = 0;
-			bossData[8] = 3;
+			bossData[8] = 2;
 			bossData[9] = bossData[10];
 			bossData[11] = bossData[12];
 			bossData[13] = bossData[14];
@@ -1063,7 +1086,7 @@ void updateBossfight()
 			if (bossData[8] <= 0)
 			{
 				bossData[7] = 5;
-				bossData[8] = 3;
+				bossData[8] = 2;
 				bossData[5] = 1;
 			}
 		}
@@ -1112,15 +1135,34 @@ void drawBossfight(bool isDestroying)
 
     if (bossData[5] == 1)
     {
-        myRect(prevX - 50, prevY - 100, prevX + 150, prevY + 80, palette[2], palette[2]);
+        myRect(prevX - 200, prevY - 400, prevX + 200, prevY + 400, palette[2], palette[2]);
 
         if (isDestroying == false && x >= 205)
-        {            
-            myEllipse(x - 20, y - 50, x + 120, y + 50, palette[5], palette[6]);
+        {     
+			myRect(x - 120, y - 350, x + 120, y + 350, palette[11], palette[12]);
+
+			myRect(x - 160, y - 300, x - 120, y - 50, palette[11], palette[12]);
+			myRect(x - 160, y + 50, x - 120, y + 300, palette[11], palette[12]);
+
+			myRect(x + 120, y - 300, x + 180, y - 200, palette[11], palette[12]);
+			myRect(x + 120, y - 50, x + 180, y + 50, palette[11], palette[12]);
+			myRect(x + 120, y + 200, x + 180, y + 300, palette[11], palette[12]);
+
+			myLine(x - 20, y - 300, x - 60, y - 50, palette[11]);
+			myLine(x - 60, y + 50, x - 20, y + 300, palette[11]);
+
+			myLine(x - 60, y - 300, x - 60, y - 50, palette[11]);
+			myLine(x - 60, y + 50, x - 60, y + 300, palette[11]);
+
+			myLine(x - 20, y - 300, x - 60, y - 300, palette[11]);
+			myLine(x - 20, y + 300, x - 60, y + 300, palette[11]);
+
+			myRect(x - 55, y - 185, x - 45, y - 165, palette[11], palette[11]);
+			myRect(x - 55, y + 185, x - 45, y + 165, palette[11], palette[11]);
             
             if (bossData[7] > 0)
             {
-                myEllipse(x - 50, y - 80, x + 150, y + 80, RGB(0, 200, 255), RGB(0, 0, 0));
+				myRect(x - 200, y - 400, x - 180, y + 400, palette[11], palette[11]);
             }
             
             myRect(x - 40, y - 90, x + 140, y - 80, palette[1], palette[1]);
@@ -1152,13 +1194,13 @@ void displayGameOver(int& selectedOption, bool& drawn)
 	char gameOverPlayerText[] = "Player:";
 	if (!drawn)
 	{
-		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 100, 60, gameOverText, RGB(255, 50, 50), RGB(0, 0, 0));
-		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY, 30, scoreText, RGB(255, 210, 0), RGB(0, 0, 0));
-		myDrawTextWithFont(windowArea.right / 2 - 40, middleLaneY, 30, scoreCharArray, RGB(255, 210, 0), RGB(0, 0, 0));
-	    myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 40, 30, gameOverPlayerText, RGB(255, 255, 255), RGB(0, 0, 0));
-        myDrawTextWithFont(windowArea.right / 2 - 30, middleLaneY - 40, 30, playerName, RGB(255, 255, 255), RGB(0, 0, 0));
-		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 80, 30, highScoreText, RGB(0, 255, 100), RGB(0, 0, 0));
-		myDrawTextWithFont(windowArea.right / 2 + 10, middleLaneY + 80, 30, highscoreCharArray, RGB(0, 255, 100), RGB(0, 0, 0));
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 100, 60, gameOverText, RGB(255, 50, 50), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY, 30, scoreText, RGB(255, 210, 0), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 40, middleLaneY, 30, scoreCharArray, RGB(255, 210, 0), palette[2]);
+	    myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 40, 30, gameOverPlayerText, RGB(255, 255, 255), palette[2]);
+        myDrawTextWithFont(windowArea.right / 2 - 30, middleLaneY - 40, 30, playerName, RGB(255, 255, 255), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 80, 30, highScoreText, RGB(0, 255, 100), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 + 10, middleLaneY + 80, 30, highscoreCharArray, RGB(0, 255, 100), palette[2]);
 
 		char options[3][50] = { "RESTART", "MAIN MENU", "EXIT" };
 		int optionCount = 3;
@@ -1167,11 +1209,11 @@ void displayGameOver(int& selectedOption, bool& drawn)
 		{
 			int y = middleLaneY + 180 + i * 60;
 			COLORREF textColor = (i == selectedOption) ? RGB(255, 210, 0) : RGB(200, 200, 200);
-			myDrawTextWithFont(windowArea.right / 2 - 100, y, 40, options[i], textColor, RGB(0, 0, 0));
+			myDrawTextWithFont(windowArea.right / 2 - 100, y, 40, options[i], textColor, palette[2]);
 		}
 
 		char hint[] = "ENTER to retry, ESC for menu";
-		myDrawText(windowArea.right / 2 - 50, middleLaneY + 800, 20, hint, RGB(150, 150, 150), RGB(0, 0, 0));
+		myDrawText(windowArea.right / 2 - 50, middleLaneY + 800, 20, hint, RGB(150, 150, 150), palette[2]);
 
 		drawn = true;
 	}
@@ -1232,4 +1274,38 @@ void askPlayerName()
   playerName[0] = 'P'; playerName[1] = 'l'; playerName[2] = 'a'; playerName[3] = 'y';
   playerName[4] = 'e'; playerName[5] = 'r'; playerName[6] = '\0';
  }
+}
+
+void displayControls(bool& menuDrawn)
+{
+	char controlsText[] = "CONTROLS:";
+	char moveText[] = "Up and Down = Move";
+	char shootText[] = "Z = Shoot";
+	char powerupText[] = "X = Use powerup";
+	char pauseText[] = "P = Pause game";
+	char menuText[] = "M = Return to menu";
+	char escText[] = "Esc = Stop game";
+	char powerupHint[] = "Blue box = Powerup";
+	char enterHint[] = "Continue with Enter";
+
+	if (!menuDrawn)
+	{
+		myRect(0, 0, 2000, 2000, palette[2], palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 140, 60, controlsText, RGB(255, 255, 255), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY - 50, 30, moveText, RGB(180, 180, 180), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY, 30, shootText, RGB(180, 180, 180), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 50, 30, powerupText, RGB(180, 180, 180), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 100, 30, pauseText, RGB(180, 180, 180), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 150, 30, menuText, RGB(180, 180, 180), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 200, 30, escText, RGB(180, 180, 180), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 250, 30, powerupHint, RGB(255, 180, 0), palette[2]);
+		myDrawTextWithFont(windowArea.right / 2 - 150, middleLaneY + 380, 40, enterHint, RGB(200, 200, 200), palette[2]);
+		menuDrawn = true;
+	}
+
+	if (keyPress == 13) // 13 is the ASCII  of ENTER  key
+	{
+		menuDrawn = false;
+		restartGame(inHardcore);
+	}
 }
