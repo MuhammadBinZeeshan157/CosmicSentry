@@ -173,9 +173,10 @@ void playWinSound()                                                         //Mu
 
 void playLoseSound()                                                          //Muhammad Umair
 {
- Beep(400, 400);
- Beep(300, 400);
- Beep(200, 700);
+ Beep(466, 350); 
+Beep(440, 350);
+Beep(415, 350);
+Beep(392, 900); 
 }
 int main()
 {
