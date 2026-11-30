@@ -163,7 +163,20 @@ void updateBossfight();														// Muhammad Bin Zeeshan
 void drawBossfight(bool isDestroying);										// Wahab Ikram
 int clamp(int value, int min, int max);										// Muhammad Bin Zeeshan
 void convertIntToCharArray(char charArray[numCharArrayLimit], int number);	// Muhammad Bin Zeeshan
+void playWinSound()                                                         //Muhammad Umair
+{
+ Beep(523, 200);
+ Beep(659, 200);
+ Beep(784, 200);
+ Beep(1047, 500);
+}
 
+void playLoseSound()                                                          //Muhammad Umair
+{
+ Beep(400, 400);
+ Beep(300, 400);
+ Beep(200, 700);
+}
 int main()
 {
 	// Initializing bullet and entity list
@@ -762,6 +775,7 @@ void updateEntities()
 								gameState = 2;
 								saveHighscore();
 								myRect(0, 0, 2000, 2000, palette[2], palette[2]);
+								playLoseSound();
 								return;
 							}
 						}
@@ -821,6 +835,7 @@ void restartGame(bool isHardcore)
 
 	gameState = 1;
 	inHardcore = isHardcore;
+	playWinSound();
 }
 
 void displayMainMenu(int& selectedOption, bool& menuDrawn)
@@ -1184,4 +1199,5 @@ void displayGameOver(int& selectedOption, bool& drawn)
 		drawn = false;
 		keyPress = 0;
 	}
+	
 }
